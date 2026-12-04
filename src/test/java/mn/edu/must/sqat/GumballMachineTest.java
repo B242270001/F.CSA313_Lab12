@@ -173,4 +173,17 @@ class GumballMachineTest {
         assertEquals(3, m.getGumballs());
         assertEquals(0, m.getDispensed());
     }
+
+    // ---------- Регресс: Хэсэг C-гийн сөрөг жишээ ----------
+
+    /** ExplorerTest-ийн хамгийн богино сөрөг жишээ: эхний бохь=1, insertCoin -> turnCrank (I3). */
+    @Test
+    void regression_lastGumball_soldOut_mustNotKeepCoin() {
+        GumballMachine m = new GumballMachine(1);
+        assertTrue(m.insertCoin());
+        assertTrue(m.turnCrank());
+        assertEquals(SOLD_OUT, m.getState());
+        assertEquals(0, m.getGumballs());
+        assertFalse(m.hasCoin(), "I3: SOLD_OUT төлөвт hasCoin=false байх ёстой");
+    }
 }

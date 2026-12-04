@@ -137,3 +137,32 @@ Event-үүд `insertCoin, ejectCoin, turnCrank, refill(2)`, эхний бохь 
 
 **Хэсэг B яагаад алдсан бэ?** Энэ дараалал нь яг B-гийн `ready_turnCrank_lastOne_toSoldOut` тесттэй ижил (1 бохь → insertCoin → turnCrank). Тест нь энэ шилжилтийг гүйцэтгэсэн ч зөвхөн `state`, буцаах утга, `gumballs`, `dispensed`-ийг шалгасан бөгөөд `hasCoin`-ийг огт assert хийгээгүй. Тиймээс алдаатай төлөвт орсон ч ногоон гарсан.
 Шилжилтийн хамралт нь «шилжилт бүр нэг удаа гүйсэн» гэдгийг л баталдаг; checker харин БҮХ төлөвийн БҮХ талбарын хоорондын хамаарлыг (инвариант) бүх богино дараалал дээр шалгасан тул олсон.
+
+---
+
+## Хэсэг D: Алдааг засах ба дахин баталгаажуулах
+
+### D1: Регресс тест (засварын ӨМНӨ — улаан)
+
+Сөрөг жишээг `GumballMachineTest`-д энгийн JUnit тест болгож нэмсэн:
+
+```java
+@Test
+void regression_lastGumball_soldOut_mustNotKeepCoin() {
+    GumballMachine m = new GumballMachine(1);
+    assertTrue(m.insertCoin());
+    assertTrue(m.turnCrank());
+    assertEquals(SOLD_OUT, m.getState());
+    assertEquals(0, m.getGumballs());
+    assertFalse(m.hasCoin(), "I3: SOLD_OUT төлөвт hasCoin=false байх ёстой");
+}
+```
+
+`mvn test -Dtest=GumballMachineTest 2>&1 | tee results/mvn-test-regression-red.txt` → **BUILD FAILURE**:
+
+```
+[ERROR]   GumballMachineTest.regression_lastGumball_soldOut_mustNotKeepCoin:187 I3: SOLD_OUT төлөвт hasCoin=false байх ёстой ==> expected: <false> but was: <true>
+[ERROR] Tests run: 17, Failures: 1, Errors: 0, Skipped: 0
+```
+
+Сөрөг жишээг ажиглахад `turnCrank()` дотор сүүлийн бохь гарч `SOLD_OUT` болох `else` салбарт `hasCoin = false` «мартагдсан» байна (зөвхөн `gumballs > 0` салбарт л зоосыг цэвэрлэдэг).
